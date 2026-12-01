@@ -44,6 +44,9 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // AJOUT CRUCIAL ICI : Autoriser les requêtes preflight OPTIONS
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll() 
+                        
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/error").permitAll()
 
