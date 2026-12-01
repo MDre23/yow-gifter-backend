@@ -60,7 +60,7 @@ public class RequestFifoService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Un donateur ne peut pas demander son propre don.");
         }
 
-        // Vérifier si déjà dans la file (actif)
+        // Vérifier si déjà dans la file (actif) ou réactiver une ancienne demande annulée/expirée
         Optional<Request> existing = requestRepository.findByDonationIdAndBeneficiaryId(donationId, beneficiary.getId());
         if (existing.isPresent() && (existing.get().getStatus() == RequestStatus.WAITING || existing.get().getStatus() == RequestStatus.PRIORITY)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Vous êtes déjà inscrit dans la file d'attente de cet objet.");
@@ -73,11 +73,12 @@ public class RequestFifoService {
         // Vérifier s'il y a déjà un prioritaire actif
         Optional<Request> activePriority = requestRepository.findByDonationIdAndStatus(donationId, RequestStatus.PRIORITY);
 
-        Request request = Request.builder()
+        Request request = existing.orElseGet(() -> Request.builder()
                 .donation(donation)
                 .beneficiary(beneficiary)
-                .requestedAt(serverTimestamp)
-                .build();
+                .build());
+        request.setRequestedAt(serverTimestamp);
+        request.setExpiresAt(null);
 
         if (activePriority.isEmpty()) {
             // Premier demandeur : il devient immédiatement PRIORITAIRE avec un compte à rebours (TTL)

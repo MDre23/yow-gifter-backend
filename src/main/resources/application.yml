@@ -45,10 +45,8 @@ app:
   fifo:
     ttl-hours: 48 # Délai d'expiration du bénéficiaire prioritaire avant promotion du suivant
   cors:
-    allowed-origins:
-      - "http://localhost:3000"
-      - "http://127.0.0.1:3000"
-      - "https://*.vercel.app"
+    # Origines ou patterns autorisés (sans wildcard '*'), séparés par des virgules. Surcharge : CORS_ALLOWED_ORIGINS
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000,https://yow-gifter.vercel.app,https://yow-gifter-frontend.vercel.app,https://*.vercel.app}
 
 # Documentation Swagger / OpenAPI
 springdoc:

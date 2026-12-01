@@ -16,10 +16,11 @@ public class RegisterRequest {
 
     @NotBlank(message = "L'email est obligatoire")
     @Email(message = "Format d'email invalide")
+    @Size(max = 254, message = "L'email ne doit pas dépasser 254 caractères")
     private String email;
 
     @NotBlank(message = "Le mot de passe est obligatoire")
-    @Size(min = 6, message = "Le mot de passe doit comporter au moins 6 caractères")
+    @Size(min = 6, max = 128, message = "Le mot de passe doit comporter entre 6 et 128 caractères")
     private String password;
 
     @NotBlank(message = "Le pseudo est obligatoire")

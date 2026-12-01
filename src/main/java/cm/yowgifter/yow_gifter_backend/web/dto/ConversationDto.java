@@ -15,7 +15,12 @@ public class ConversationDto {
     private Long id;
     private Long donationId;
     private String donationTitle;
+    private String donationImageUrl;
     private String donationStatus;
+    private Long donorId;
+    private String donorName;
+    private Long beneficiaryId;
+    private String beneficiaryName;
     private UserPublicDto contact; // L'interlocuteur (donateur ou bénéficiaire)
     private String lastMessage;
     private Instant lastMessageAt;

@@ -35,10 +35,14 @@ public class FileStorageService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "L'image est trop lourde. La taille maximale autorisée est de 5 Mo.");
         }
 
-        // Vérification du format
-        String contentType = file.getContentType();
-        if (contentType == null || (!contentType.startsWith("image/jpeg") && !contentType.startsWith("image/png") && !contentType.startsWith("image/webp"))) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Format d'image non supporté. Formats acceptés : JPG, PNG ou WEBP.");
+        // Vérification du format (insensible à la casse, support jpg/jpeg/png/webp/gif)
+        String contentType = file.getContentType() != null ? file.getContentType().toLowerCase() : "";
+        if (!contentType.startsWith("image/jpeg")
+                && !contentType.startsWith("image/jpg")
+                && !contentType.startsWith("image/png")
+                && !contentType.startsWith("image/webp")
+                && !contentType.startsWith("image/gif")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Format d'image non supporté. Formats acceptés : JPG, PNG, WEBP ou GIF.");
         }
 
         String originalFilename = file.getOriginalFilename();

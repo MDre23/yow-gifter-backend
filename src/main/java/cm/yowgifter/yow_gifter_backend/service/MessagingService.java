@@ -1,9 +1,11 @@
 package cm.yowgifter.yow_gifter_backend.service;
 
 import cm.yowgifter.yow_gifter_backend.domain.Conversation;
+import cm.yowgifter.yow_gifter_backend.domain.DonationImage;
 import cm.yowgifter.yow_gifter_backend.domain.Message;
 import cm.yowgifter.yow_gifter_backend.domain.User;
 import cm.yowgifter.yow_gifter_backend.repository.ConversationRepository;
+import cm.yowgifter.yow_gifter_backend.repository.DonationImageRepository;
 import cm.yowgifter.yow_gifter_backend.repository.MessageRepository;
 import cm.yowgifter.yow_gifter_backend.repository.UserRepository;
 import cm.yowgifter.yow_gifter_backend.web.dto.ConversationDto;
@@ -26,6 +28,7 @@ public class MessagingService {
     private final ConversationRepository conversationRepository;
     private final MessageRepository messageRepository;
     private final UserRepository userRepository;
+    private final DonationImageRepository donationImageRepository;
 
     public List<ConversationDto> getUserConversations(String userEmail) {
         User user = getUserByEmail(userEmail);
@@ -36,6 +39,8 @@ public class MessagingService {
             User contact = c.getDonor().getId().equals(user.getId()) ? c.getBeneficiary() : c.getDonor();
             List<Message> msgs = messageRepository.findByConversationIdOrderBySentAtAsc(c.getId());
             Message lastMsg = msgs.isEmpty() ? null : msgs.get(msgs.size() - 1);
+            List<DonationImage> images = donationImageRepository.findByDonationIdOrderByCreatedAtAsc(c.getDonation().getId());
+            String imageUrl = images.isEmpty() ? null : images.get(0).getImageUrl();
 
             UserPublicDto contactPublic = UserPublicDto.builder()
                     .id(contact.getId())
@@ -51,9 +56,14 @@ public class MessagingService {
                     .id(c.getId())
                     .donationId(c.getDonation().getId())
                     .donationTitle(c.getDonation().getTitle())
+                    .donationImageUrl(imageUrl)
                     .donationStatus(c.getDonation().getStatus().name())
+                    .donorId(c.getDonor().getId())
+                    .donorName(c.getDonor().getFirstName() != null ? c.getDonor().getFirstName() : c.getDonor().getUsername())
+                    .beneficiaryId(c.getBeneficiary().getId())
+                    .beneficiaryName(c.getBeneficiary().getFirstName() != null ? c.getBeneficiary().getFirstName() : c.getBeneficiary().getUsername())
                     .contact(contactPublic)
-                    .lastMessage(lastMsg != null ? lastMsg.getContent() : "Conversation démarrée pour le rendez-vous.")
+                    .lastMessage(lastMsg != null ? lastMsg.getContent() : "")
                     .lastMessageAt(lastMsg != null ? lastMsg.getSentAt() : c.getCreatedAt())
                     .createdAt(c.getCreatedAt())
                     .build());

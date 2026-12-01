@@ -1,5 +1,6 @@
 package cm.yowgifter.yow_gifter_backend.web.controller;
 
+import cm.yowgifter.yow_gifter_backend.domain.DonationImage;
 import cm.yowgifter.yow_gifter_backend.domain.enums.DonationStatus;
 import cm.yowgifter.yow_gifter_backend.service.DonationService;
 import cm.yowgifter.yow_gifter_backend.web.dto.CreateDonationRequest;
@@ -11,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 @RestController
 @RequestMapping("/api/v1/donations")
@@ -30,16 +33,40 @@ public class DonationController {
     private final DonationService donationService;
 
     @GetMapping
-    @Operation(summary = "Lister les dons disponibles avec filtres (catégorie, quartier, recherche)")
+    @Operation(summary = "Lister les dons avec filtres (catégorie, quartier, recherche, statut)")
     public ResponseEntity<Page<DonationDto>> getAvailableDonations(
             @RequestParam(required = false) Long categoryId,
             @RequestParam(required = false) String neighborhood,
             @RequestParam(required = false) String q,
+            @RequestParam(required = false) DonationStatus status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "12") int size
     ) {
         PageRequest pageRequest = PageRequest.of(page, size, Sort.by("createdAt").descending());
-        return ResponseEntity.ok(donationService.getAvailableDonations(categoryId, neighborhood, q, pageRequest));
+        return ResponseEntity.ok(donationService.getAvailableDonations(categoryId, neighborhood, q, status, pageRequest));
+    }
+
+    @GetMapping("/my")
+    @Operation(summary = "Lister les annonces de dons publiées par l'utilisateur connecté")
+    public ResponseEntity<List<DonationDto>> getMyDonations(@AuthenticationPrincipal UserDetails userDetails) {
+        return ResponseEntity.ok(donationService.getDonationsByDonor(userDetails.getUsername()));
+    }
+
+    @GetMapping("/images/{imageId}")
+    @Operation(summary = "Télécharger le binaire d'une photo de don")
+    public ResponseEntity<byte[]> getDonationImage(@PathVariable Long imageId) {
+        DonationImage image = donationService.getImage(imageId);
+        if (image.getImageData() == null || image.getImageData().length == 0) {
+            return ResponseEntity.notFound().build();
+        }
+        MediaType mediaType = MediaType.IMAGE_JPEG;
+        if (image.getContentType() != null && !image.getContentType().isBlank()) {
+            mediaType = MediaType.parseMediaType(image.getContentType());
+        }
+        return ResponseEntity.ok()
+                .contentType(mediaType)
+                .cacheControl(CacheControl.maxAge(1, TimeUnit.DAYS).cachePublic())
+                .body(image.getImageData());
     }
 
     @GetMapping("/{id}")
