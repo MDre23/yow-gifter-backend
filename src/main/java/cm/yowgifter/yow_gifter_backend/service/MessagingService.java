@@ -4,6 +4,7 @@ import cm.yowgifter.yow_gifter_backend.domain.Conversation;
 import cm.yowgifter.yow_gifter_backend.domain.DonationImage;
 import cm.yowgifter.yow_gifter_backend.domain.Message;
 import cm.yowgifter.yow_gifter_backend.domain.User;
+import cm.yowgifter.yow_gifter_backend.domain.enums.NotificationType;
 import cm.yowgifter.yow_gifter_backend.repository.ConversationRepository;
 import cm.yowgifter.yow_gifter_backend.repository.DonationImageRepository;
 import cm.yowgifter.yow_gifter_backend.repository.MessageRepository;
@@ -29,6 +30,7 @@ public class MessagingService {
     private final MessageRepository messageRepository;
     private final UserRepository userRepository;
     private final DonationImageRepository donationImageRepository;
+    private final NotificationService notificationService; // Ajout du service
 
     public List<ConversationDto> getUserConversations(String userEmail) {
         User user = getUserByEmail(userEmail);
@@ -124,6 +126,19 @@ public class MessagingService {
                 .build();
 
         message = messageRepository.save(message);
+
+        // Envoi de la notification au destinataire
+        User recipient = conversation.getDonor().getId().equals(sender.getId()) 
+                         ? conversation.getBeneficiary() 
+                         : conversation.getDonor();
+                         
+        notificationService.create(
+                recipient,
+                NotificationType.NEW_MESSAGE,
+                "Nouveau message",
+                sender.getFirstName() + " vous a envoyé un message.",
+                "/messages"
+        );
 
         return MessageDto.builder()
                 .id(message.getId())
