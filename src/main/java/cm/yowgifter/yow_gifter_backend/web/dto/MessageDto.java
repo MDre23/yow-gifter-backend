@@ -19,4 +19,6 @@ public class MessageDto {
     private String content;
     private Instant sentAt;
     private Boolean isMine;
+    private Boolean isDelivered;
+    private Boolean isRead;
 }

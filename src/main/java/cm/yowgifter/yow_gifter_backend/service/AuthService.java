@@ -35,12 +35,18 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ce pseudonyme est déjà utilisé.");
         }
 
+        // Fallback pour les associations : si pas de prénom, on utilise le pseudo
+        String finalFirstName = (request.getFirstName() != null && !request.getFirstName().trim().isEmpty()) 
+                                ? request.getFirstName().trim() 
+                                : request.getUsername().trim();
+        String finalLastName = (request.getLastName() != null) ? request.getLastName().trim() : "";
+
         User user = User.builder()
                 .email(request.getEmail().trim().toLowerCase())
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
                 .username(request.getUsername().trim())
-                .firstName(request.getFirstName().trim())
-                .lastName(request.getLastName().trim())
+                .firstName(finalFirstName)
+                .lastName(finalLastName)
                 .phone(request.getPhone())
                 .city(request.getCity() != null ? request.getCity() : "Yaoundé")
                 .neighborhood(request.getNeighborhood())
@@ -95,7 +101,19 @@ public class AuthService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable."));
 
+        // Gestion du changement de username
+        if (updateDto.getUsername() != null && !updateDto.getUsername().trim().isEmpty()) {
+            String newUsername = updateDto.getUsername().trim();
+            if (!newUsername.equals(user.getUsername())) {
+                if (userRepository.existsByUsername(newUsername)) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "Ce nom d'utilisateur est déjà utilisé.");
+                }
+                user.setUsername(newUsername);
+            }
+        }
+
         if (updateDto.getFirstName() != null) user.setFirstName(updateDto.getFirstName().trim());
+        if (updateDto.getLastName() != null) user.setLastName(updateDto.getLastName().trim());
         if (updateDto.getNeighborhood() != null) user.setNeighborhood(updateDto.getNeighborhood().trim());
         if (updateDto.getAge() != null) user.setAge(updateDto.getAge());
         if (updateDto.getBio() != null) user.setBio(updateDto.getBio().trim());

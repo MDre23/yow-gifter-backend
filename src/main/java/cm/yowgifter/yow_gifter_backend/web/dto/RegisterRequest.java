@@ -26,10 +26,8 @@ public class RegisterRequest {
     @NotBlank(message = "Le pseudo est obligatoire")
     private String username;
 
-    @NotBlank(message = "Le prénom est obligatoire")
+    // Plus de @NotBlank ici
     private String firstName;
-
-    @NotBlank(message = "Le nom de famille est obligatoire")
     private String lastName;
 
     private String phone;

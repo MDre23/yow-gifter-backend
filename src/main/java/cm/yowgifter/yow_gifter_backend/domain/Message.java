@@ -30,6 +30,14 @@ public class Message {
     @Column(columnDefinition = "TEXT", nullable = false)
     private String content;
 
+    @Column(name = "is_delivered", nullable = false)
+    @Builder.Default
+    private Boolean isDelivered = false;
+
+    @Column(name = "is_read", nullable = false)
+    @Builder.Default
+    private Boolean isRead = false;
+
     @CreationTimestamp
     @Column(name = "sent_at", nullable = false, updatable = false)
     private Instant sentAt;

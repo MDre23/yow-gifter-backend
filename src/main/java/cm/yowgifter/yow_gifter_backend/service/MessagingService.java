@@ -71,12 +71,27 @@ public class MessagingService {
         return dtos;
     }
 
+    @Transactional
     public List<MessageDto> getMessages(Long conversationId, String userEmail) {
         Conversation conversation = getConversationAndVerifyAccess(conversationId, userEmail);
         User user = getUserByEmail(userEmail);
 
-        return messageRepository.findByConversationIdOrderBySentAtAsc(conversation.getId())
-                .stream()
+        List<Message> messages = messageRepository.findByConversationIdOrderBySentAtAsc(conversation.getId());
+        
+        // Marquer les messages de l'autre personne comme lus
+        boolean updated = false;
+        for (Message m : messages) {
+            if (!m.getSender().getId().equals(user.getId()) && !m.getIsRead()) {
+                m.setIsDelivered(true);
+                m.setIsRead(true);
+                updated = true;
+            }
+        }
+        if (updated) {
+            messageRepository.saveAll(messages);
+        }
+
+        return messages.stream()
                 .map(m -> MessageDto.builder()
                         .id(m.getId())
                         .conversationId(m.getConversation().getId())
@@ -85,6 +100,8 @@ public class MessagingService {
                         .content(m.getContent())
                         .sentAt(m.getSentAt())
                         .isMine(m.getSender().getId().equals(user.getId()))
+                        .isDelivered(m.getIsDelivered())
+                        .isRead(m.getIsRead())
                         .build())
                 .collect(Collectors.toList());
     }
@@ -102,6 +119,8 @@ public class MessagingService {
                 .conversation(conversation)
                 .sender(sender)
                 .content(content.trim())
+                .isDelivered(false)
+                .isRead(false)
                 .build();
 
         message = messageRepository.save(message);
@@ -114,6 +133,8 @@ public class MessagingService {
                 .content(message.getContent())
                 .sentAt(message.getSentAt())
                 .isMine(true)
+                .isDelivered(false)
+                .isRead(false)
                 .build();
     }
 
