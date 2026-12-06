@@ -35,7 +35,6 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ce pseudonyme est déjà utilisé.");
         }
 
-        // Fallback pour les associations : si pas de prénom, on utilise le pseudo
         String finalFirstName = (request.getFirstName() != null && !request.getFirstName().trim().isEmpty()) 
                                 ? request.getFirstName().trim() 
                                 : request.getUsername().trim();
@@ -67,18 +66,22 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest request) {
+        String identifier = request.getEmail().trim();
+
         try {
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(
-                            request.getEmail().trim().toLowerCase(),
+                            identifier,
                             request.getPassword()
                     )
             );
         } catch (AuthenticationException ex) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Email ou mot de passe incorrect.");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Identifiants incorrects.");
         }
 
-        User user = userRepository.findByEmail(request.getEmail().trim().toLowerCase())
+        // On cherche par email (en minuscule) ou par username exact
+        User user = userRepository.findByEmail(identifier.toLowerCase())
+                .or(() -> userRepository.findByUsername(identifier))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable."));
 
         UserDetails userDetails = userDetailsService.loadUserByUsername(user.getEmail());
@@ -101,7 +104,6 @@ public class AuthService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable."));
 
-        // Gestion du changement de username
         if (updateDto.getUsername() != null && !updateDto.getUsername().trim().isEmpty()) {
             String newUsername = updateDto.getUsername().trim();
             if (!newUsername.equals(user.getUsername())) {
