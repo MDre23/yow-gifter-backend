@@ -2,6 +2,12 @@ server:
   port: ${PORT:8080}
   servlet:
     context-path: /
+  tomcat:
+    connection-timeout: 35m
+    keep-alive-timeout: 35m
+    max-connections: 8192
+    threads:
+      max: 200
 
 spring:
   application:
@@ -47,6 +53,12 @@ app:
   cors:
     # Origines ou patterns autorisés (sans wildcard '*'), séparés par des virgules. Surcharge : CORS_ALLOWED_ORIGINS
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000,https://yow-gifter.vercel.app,https://yow-gifter-frontend.vercel.app,https://*.vercel.app}
+  
+  # AJOUT DES CLÉS VAPID POUR LES NOTIFICATIONS
+  push:
+    public-key: ${VAPID_PUBLIC_KEY:BO76U70mxoShu0zj9XePS7V7rH_6L6HL1qDc_-FfugxEOv7STe93iDRGGlQwWUDuXNKoYUZKQuLxEfwnErcHgrs}
+    private-key: ${VAPID_PRIVATE_KEY:7qVeeLk7wmzm1uWTF5gsYAoxQJsyXMuKzhubJW6_yV8}
+    subject: ${VAPID_SUBJECT:mailto:andremvesso1@gmail.com}
 
 # Documentation Swagger / OpenAPI
 springdoc:
