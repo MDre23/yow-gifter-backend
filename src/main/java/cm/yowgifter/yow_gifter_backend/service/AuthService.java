@@ -14,6 +14,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
@@ -25,6 +26,7 @@ public class AuthService {
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
     private final UserDetailsService userDetailsService;
+    private final FileStorageService fileStorageService;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -55,31 +57,20 @@ public class AuthService {
                 .build();
 
         user = userRepository.save(user);
-
         UserDetails userDetails = userDetailsService.loadUserByUsername(user.getEmail());
         String token = jwtService.generateToken(userDetails);
 
-        return AuthResponse.builder()
-                .token(token)
-                .user(mapToUserDto(user))
-                .build();
+        return AuthResponse.builder().token(token).user(mapToUserDto(user)).build();
     }
 
     public AuthResponse login(LoginRequest request) {
         String identifier = request.getEmail().trim();
-
         try {
-            authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(
-                            identifier,
-                            request.getPassword()
-                    )
-            );
+            authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(identifier, request.getPassword()));
         } catch (AuthenticationException ex) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Identifiants incorrects.");
         }
 
-        // On cherche par email (en minuscule) ou par username exact
         User user = userRepository.findByEmail(identifier.toLowerCase())
                 .or(() -> userRepository.findByUsername(identifier))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable."));
@@ -87,10 +78,7 @@ public class AuthService {
         UserDetails userDetails = userDetailsService.loadUserByUsername(user.getEmail());
         String token = jwtService.generateToken(userDetails);
 
-        return AuthResponse.builder()
-                .token(token)
-                .user(mapToUserDto(user))
-                .build();
+        return AuthResponse.builder().token(token).user(mapToUserDto(user)).build();
     }
 
     public UserDto getCurrentUser(String email) {
@@ -125,39 +113,34 @@ public class AuthService {
         return mapToUserDto(user);
     }
 
+    @Transactional
+    public UserDto uploadAvatar(String email, MultipartFile file) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable."));
+        
+        String fileUrl = fileStorageService.storeFile(file);
+        user.setAvatarUrl(fileUrl);
+        user = userRepository.save(user);
+        return mapToUserDto(user);
+    }
+
     public UserPublicDto getPublicUser(Long id) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Profil citoyen introuvable."));
 
         return UserPublicDto.builder()
-                .id(user.getId())
-                .username(user.getUsername())
-                .firstName(user.getFirstName())
-                .city(user.getCity())
-                .neighborhood(user.getNeighborhood())
-                .age(user.getAge())
-                .bio(user.getBio())
-                .avatarUrl(user.getAvatarUrl())
-                .isVerified(user.getIsVerified())
-                .createdAt(user.getCreatedAt())
-                .build();
+                .id(user.getId()).username(user.getUsername()).firstName(user.getFirstName())
+                .city(user.getCity()).neighborhood(user.getNeighborhood()).age(user.getAge())
+                .bio(user.getBio()).avatarUrl(user.getAvatarUrl()).isVerified(user.getIsVerified())
+                .createdAt(user.getCreatedAt()).build();
     }
 
     public UserDto mapToUserDto(User user) {
         return UserDto.builder()
-                .id(user.getId())
-                .email(user.getEmail())
-                .username(user.getUsername())
-                .firstName(user.getFirstName())
-                .lastName(user.getLastName())
-                .phone(user.getPhone())
-                .city(user.getCity())
-                .neighborhood(user.getNeighborhood())
-                .age(user.getAge())
-                .bio(user.getBio())
-                .avatarUrl(user.getAvatarUrl())
-                .isVerified(user.getIsVerified())
-                .createdAt(user.getCreatedAt())
-                .build();
+                .id(user.getId()).email(user.getEmail()).username(user.getUsername())
+                .firstName(user.getFirstName()).lastName(user.getLastName()).phone(user.getPhone())
+                .city(user.getCity()).neighborhood(user.getNeighborhood()).age(user.getAge())
+                .bio(user.getBio()).avatarUrl(user.getAvatarUrl()).isVerified(user.getIsVerified())
+                .createdAt(user.getCreatedAt()).build();
     }
 }
