@@ -55,7 +55,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/donations", "/api/v1/donations/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/users/*/public").permitAll()
                         
-                        // LA LIGNE CRUCIALE : Autorise le navigateur à charger l'avatar sans JWT
+                        // NOUVEAU : Autoriser l'accès public à l'image de l'avatar
                         .requestMatchers(HttpMethod.GET, "/api/v1/users/*/avatar").permitAll()
                         
                         .requestMatchers("/uploads/**").permitAll()
