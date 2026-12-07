@@ -13,6 +13,7 @@ import cm.yowgifter.yow_gifter_backend.web.dto.ConversationDto;
 import cm.yowgifter.yow_gifter_backend.web.dto.MessageDto;
 import cm.yowgifter.yow_gifter_backend.web.dto.UserPublicDto;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,13 +25,14 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j // Pour pouvoir logger proprement
 public class MessagingService {
 
     private final ConversationRepository conversationRepository;
     private final MessageRepository messageRepository;
     private final UserRepository userRepository;
     private final DonationImageRepository donationImageRepository;
-    private final NotificationService notificationService; // Ajout du service
+    private final NotificationService notificationService;
 
     public List<ConversationDto> getUserConversations(String userEmail) {
         User user = getUserByEmail(userEmail);
@@ -80,7 +82,6 @@ public class MessagingService {
 
         List<Message> messages = messageRepository.findByConversationIdOrderBySentAtAsc(conversation.getId());
         
-        // Marquer les messages de l'autre personne comme lus
         boolean updated = false;
         for (Message m : messages) {
             if (!m.getSender().getId().equals(user.getId()) && !m.getIsRead()) {
@@ -98,7 +99,7 @@ public class MessagingService {
                         .id(m.getId())
                         .conversationId(m.getConversation().getId())
                         .senderId(m.getSender().getId())
-                        .senderName(m.getSender().getFirstName())
+                        .senderName(m.getSender().getFirstName() != null ? m.getSender().getFirstName() : m.getSender().getUsername())
                         .content(m.getContent())
                         .sentAt(m.getSentAt())
                         .isMine(m.getSender().getId().equals(user.getId()))
@@ -125,26 +126,31 @@ public class MessagingService {
                 .isRead(false)
                 .build();
 
+        // 1. On sauvegarde le message d'abord
         message = messageRepository.save(message);
 
-        // Envoi de la notification au destinataire
-        User recipient = conversation.getDonor().getId().equals(sender.getId()) 
-                         ? conversation.getBeneficiary() 
-                         : conversation.getDonor();
-                         
-        notificationService.create(
-                recipient,
-                NotificationType.NEW_MESSAGE,
-                "Nouveau message",
-                sender.getFirstName() + " vous a envoyé un message.",
-                "/messages"
-        );
+        // 2. On tente d'envoyer la notification (sans bloquer si ça échoue)
+        try {
+            User recipient = conversation.getDonor().getId().equals(sender.getId()) 
+                             ? conversation.getBeneficiary() 
+                             : conversation.getDonor();
+                             
+            notificationService.create(
+                    recipient,
+                    NotificationType.NEW_MESSAGE,
+                    "Nouveau message",
+                    (sender.getFirstName() != null ? sender.getFirstName() : sender.getUsername()) + " vous a envoyé un message.",
+                    "/messages?conv=" + conversation.getId()
+            );
+        } catch (Exception e) {
+            log.error("Impossible d'envoyer la notification, mais le message est sauvegardé.", e);
+        }
 
         return MessageDto.builder()
                 .id(message.getId())
                 .conversationId(conversation.getId())
                 .senderId(sender.getId())
-                .senderName(sender.getFirstName())
+                .senderName(sender.getFirstName() != null ? sender.getFirstName() : sender.getUsername())
                 .content(message.getContent())
                 .sentAt(message.getSentAt())
                 .isMine(true)
