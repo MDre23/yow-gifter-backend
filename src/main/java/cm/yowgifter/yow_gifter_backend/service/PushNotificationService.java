@@ -6,11 +6,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import nl.martijndwars.webpush.Notification;
 import nl.martijndwars.webpush.PushService;
+import org.bouncycastle.jce.provider.BouncyCastleProvider; // <-- Nouvel import
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import jakarta.annotation.PostConstruct;
+import java.security.Security; // <-- Nouvel import
 import java.util.List;
 
 @Service
@@ -33,6 +35,11 @@ public class PushNotificationService {
 
     @PostConstruct
     public void init() throws Exception {
+        // On enregistre manuellement BouncyCastle s'il n'est pas déjà chargé
+        if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
+            Security.addProvider(new BouncyCastleProvider());
+        }
+        
         this.pushService = new PushService(publicKey, privateKey, subject);
     }
 
@@ -47,7 +54,6 @@ public class PushNotificationService {
                 pushService.send(notification);
             } catch (Exception e) {
                 log.warn("Failed to send push to {}: {}", sub.getEndpoint(), e.getMessage());
-                // Optionnel : supprimer l'abonnement s'il est expiré (code 410 Gone)
             }
         }
     }
