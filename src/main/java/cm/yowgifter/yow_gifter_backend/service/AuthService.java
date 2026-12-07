@@ -17,6 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.io.IOException;
+
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -26,7 +28,6 @@ public class AuthService {
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
     private final UserDetailsService userDetailsService;
-    private final FileStorageService fileStorageService;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -107,8 +108,8 @@ public class AuthService {
         if (updateDto.getNeighborhood() != null) user.setNeighborhood(updateDto.getNeighborhood().trim());
         if (updateDto.getAge() != null) user.setAge(updateDto.getAge());
         if (updateDto.getBio() != null) user.setBio(updateDto.getBio().trim());
-        if (updateDto.getAvatarUrl() != null) user.setAvatarUrl(updateDto.getAvatarUrl());
-
+        
+        // On ne modifie plus l'avatar par cette route
         user = userRepository.save(user);
         return mapToUserDto(user);
     }
@@ -118,10 +119,16 @@ public class AuthService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable."));
         
-        String fileUrl = fileStorageService.storeFile(file);
-        user.setAvatarUrl(fileUrl);
-        user = userRepository.save(user);
-        return mapToUserDto(user);
+        try {
+            user.setAvatarData(file.getBytes());
+            user.setAvatarContentType(file.getContentType() != null ? file.getContentType() : "image/jpeg");
+            // L'URL pointe maintenant vers la route de lecture en base
+            user.setAvatarUrl("/api/v1/users/" + user.getId() + "/avatar");
+            user = userRepository.save(user);
+            return mapToUserDto(user);
+        } catch (IOException e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Erreur lors de la lecture de l'image.");
+        }
     }
 
     public UserPublicDto getPublicUser(Long id) {

@@ -29,10 +29,10 @@ public class User {
     @Column(nullable = false, unique = true, length = 100)
     private String username;
 
-    @Column(name = "first_name", length = 100) // nullable par défaut
+    @Column(name = "first_name", length = 100)
     private String firstName;
 
-    @Column(name = "last_name", length = 100) // nullable par défaut
+    @Column(name = "last_name", length = 100)
     private String lastName;
 
     @Column(length = 50)
@@ -52,6 +52,13 @@ public class User {
 
     @Column(name = "avatar_url", length = 500)
     private String avatarUrl;
+
+    // NOUVEAU : Stockage binaire de l'image
+    @Column(name = "avatar_data")
+    private byte[] avatarData;
+
+    @Column(name = "avatar_content_type", length = 100)
+    private String avatarContentType;
 
     @Column(name = "is_verified", nullable = false)
     @Builder.Default
