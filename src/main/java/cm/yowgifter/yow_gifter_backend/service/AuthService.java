@@ -17,7 +17,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import javax.imageio.ImageIO;
 import java.io.IOException;
+import java.io.InputStream;
 
 @Service
 @RequiredArgsConstructor
@@ -109,7 +111,6 @@ public class AuthService {
         if (updateDto.getAge() != null) user.setAge(updateDto.getAge());
         if (updateDto.getBio() != null) user.setBio(updateDto.getBio().trim());
         
-        // On ne modifie plus l'avatar par cette route
         user = userRepository.save(user);
         return mapToUserDto(user);
     }
@@ -119,15 +120,37 @@ public class AuthService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable."));
         
+        // 1. Vérification de la taille (max 2 Mo)
+        if (file.getSize() > 2 * 1024 * 1024) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "L'image de profil est trop lourde (max 2 Mo).");
+        }
+
+        // 2. Vérification du Content-Type
+        String contentType = file.getContentType();
+        if (contentType == null || 
+            (!contentType.equals("image/jpeg") && 
+             !contentType.equals("image/png") && 
+             !contentType.equals("image/webp"))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Format non supporté. Utilisez JPG, PNG ou WEBP.");
+        }
+
+        // 3. VÉRIFICATION CRUCIALE : Est-ce une vraie image ? (Anti-Webshell)
+        try (InputStream is = file.getInputStream()) {
+            if (ImageIO.read(is) == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le fichier fourni n'est pas une image valide.");
+            }
+        } catch (IOException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Impossible de lire le fichier.");
+        }
+
         try {
             user.setAvatarData(file.getBytes());
-            user.setAvatarContentType(file.getContentType() != null ? file.getContentType() : "image/jpeg");
-            // L'URL pointe maintenant vers la route de lecture en base
+            user.setAvatarContentType(contentType);
             user.setAvatarUrl("/api/v1/users/" + user.getId() + "/avatar");
             user = userRepository.save(user);
             return mapToUserDto(user);
         } catch (IOException e) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Erreur lors de la lecture de l'image.");
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Erreur lors de la sauvegarde de l'image.");
         }
     }
 

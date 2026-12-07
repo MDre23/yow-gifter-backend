@@ -53,7 +53,7 @@ public class User {
     @Column(name = "avatar_url", length = 500)
     private String avatarUrl;
 
-    // NOUVEAU : Stockage binaire de l'image
+    // Stockage binaire de l'image
     @Column(name = "avatar_data")
     private byte[] avatarData;
 

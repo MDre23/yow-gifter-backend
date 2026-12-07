@@ -44,27 +44,23 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        // AJOUT CRUCIAL ICI : Autoriser les requêtes preflight OPTIONS
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll() 
-                        
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/error").permitAll()
 
-                        // Endpoints authentifiés prioritaires sous /donations
                         .requestMatchers(HttpMethod.GET, "/api/v1/donations/my").authenticated()
-
-                        // Endpoints publics
                         .requestMatchers("/api/v1/auth/me").authenticated()
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/categories", "/api/v1/categories/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/donations", "/api/v1/donations/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/users/*/public").permitAll()
-                        .requestMatchers("/uploads/**").permitAll()
                         
-                        // Documentation OpenAPI / Swagger UI
+                        // LA LIGNE CRUCIALE : Autorise le navigateur à charger l'avatar sans JWT
+                        .requestMatchers(HttpMethod.GET, "/api/v1/users/*/avatar").permitAll()
+                        
+                        .requestMatchers("/uploads/**").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
 
-                        // Tous les autres endpoints nécessitent un JWT valide
                         .anyRequest().authenticated()
                 )
                 .authenticationProvider(authenticationProvider())
