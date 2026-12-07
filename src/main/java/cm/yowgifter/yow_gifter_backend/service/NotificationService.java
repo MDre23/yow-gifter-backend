@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -51,7 +52,8 @@ public class NotificationService {
         notificationRepository.markAllReadForUser(user.getId());
     }
 
-    @Transactional
+    // LE CHANGEMENT EST ICI : Propagation.REQUIRES_NEW
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public Notification create(User user, NotificationType type, String title, String body, String link) {
         Notification notification = Notification.builder()
                 .user(user)
