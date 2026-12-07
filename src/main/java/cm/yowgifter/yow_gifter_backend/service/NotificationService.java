@@ -50,9 +50,19 @@ public class NotificationService {
     public void markAllRead(String userEmail) {
         User user = getUserByEmail(userEmail);
         notificationRepository.markAllReadForUser(user.getId());
+        broadcastRefresh(user.getId());
     }
 
-    // LE CHANGEMENT EST ICI : Propagation.REQUIRES_NEW
+    // NOUVEAU : Marquer comme lu par type
+    @Transactional
+    public void markReadByType(String userEmail, List<NotificationType> types) {
+        User user = getUserByEmail(userEmail);
+        int updated = notificationRepository.markReadByTypes(user.getId(), types);
+        if (updated > 0) {
+            broadcastRefresh(user.getId());
+        }
+    }
+
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public Notification create(User user, NotificationType type, String title, String body, String link) {
         Notification notification = Notification.builder()
@@ -78,11 +88,9 @@ public class NotificationService {
         }
 
         SseEmitter emitter = new SseEmitter(SSE_TIMEOUT_MS);
-
         emitter.onCompletion(() -> emitters.remove(userId, emitter));
         emitter.onTimeout(() -> emitters.remove(userId, emitter));
         emitter.onError((e) -> emitters.remove(userId, emitter));
-
         emitters.put(userId, emitter);
 
         try {
@@ -90,7 +98,6 @@ public class NotificationService {
         } catch (IOException e) {
             emitters.remove(userId, emitter);
         }
-
         return emitter;
     }
 
@@ -110,6 +117,18 @@ public class NotificationService {
         if (emitter == null) return;
         try {
             emitter.send(SseEmitter.event().name("notification").data(dto));
+        } catch (IOException e) {
+            emitters.remove(userId, emitter);
+        }
+    }
+
+    // NOUVEAU : Signale au frontend de rafraîchir son compteur
+    private void broadcastRefresh(Long userId) {
+        SseEmitter emitter = emitters.get(userId);
+        if (emitter == null) return;
+        try {
+            NotificationDto refreshDto = NotificationDto.builder().type("REFRESH").build();
+            emitter.send(SseEmitter.event().name("notification").data(refreshDto));
         } catch (IOException e) {
             emitters.remove(userId, emitter);
         }

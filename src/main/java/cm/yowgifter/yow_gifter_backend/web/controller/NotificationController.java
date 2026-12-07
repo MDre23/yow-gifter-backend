@@ -1,5 +1,6 @@
 package cm.yowgifter.yow_gifter_backend.web.controller;
 
+import cm.yowgifter.yow_gifter_backend.domain.enums.NotificationType;
 import cm.yowgifter.yow_gifter_backend.service.NotificationService;
 import cm.yowgifter.yow_gifter_backend.web.dto.NotificationDto;
 import io.swagger.v3.oas.annotations.Operation;
@@ -24,33 +25,32 @@ public class NotificationController {
     private final NotificationService notificationService;
 
     @GetMapping
-    @Operation(summary = "Lister mes notifications (plus recentes en premier)")
-    public ResponseEntity<List<NotificationDto>> getMyNotifications(
-            @AuthenticationPrincipal UserDetails userDetails
-    ) {
+    public ResponseEntity<List<NotificationDto>> getMyNotifications(@AuthenticationPrincipal UserDetails userDetails) {
         return ResponseEntity.ok(notificationService.getMyNotifications(userDetails.getUsername()));
     }
 
     @GetMapping("/unread-count")
-    @Operation(summary = "Compter mes notifications non lues")
-    public ResponseEntity<Map<String, Long>> unreadCount(
-            @AuthenticationPrincipal UserDetails userDetails
-    ) {
+    public ResponseEntity<Map<String, Long>> unreadCount(@AuthenticationPrincipal UserDetails userDetails) {
         long count = notificationService.getUnreadCount(userDetails.getUsername());
         return ResponseEntity.ok(Map.of("count", count));
     }
 
     @PostMapping("/read-all")
-    @Operation(summary = "Marquer toutes mes notifications comme lues")
-    public ResponseEntity<Void> markAllRead(
-            @AuthenticationPrincipal UserDetails userDetails
-    ) {
+    public ResponseEntity<Void> markAllRead(@AuthenticationPrincipal UserDetails userDetails) {
         notificationService.markAllRead(userDetails.getUsername());
         return ResponseEntity.noContent().build();
     }
 
+    // NOUVEAU : Route pour marquer par type
+    @PostMapping("/read-type")
+    public ResponseEntity<Void> markReadByType(
+            @RequestParam List<NotificationType> types,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        notificationService.markReadByType(userDetails.getUsername(), types);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    @Operation(summary = "Flux SSE temps reel des notifications")
     public SseEmitter stream(@AuthenticationPrincipal UserDetails userDetails) {
         return notificationService.subscribe(userDetails.getUsername());
     }
