@@ -48,18 +48,20 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/error").permitAll()
 
-                        .requestMatchers(HttpMethod.GET, "/api/v1/donations/my").authenticated()
-                        .requestMatchers("/api/v1/auth/me").authenticated()
+                        // Routes publiques
                         .requestMatchers("/api/v1/auth/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/categories", "/api/v1/categories/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/donations", "/api/v1/donations/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/categories/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/donations/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/users/*/public").permitAll()
                         
-                        // NOUVEAU : Autoriser l'accès public à l'image de l'avatar
+                        // LA LIGNE CRUCIALE (on autorise tout le sous-dossier avatar)
                         .requestMatchers(HttpMethod.GET, "/api/v1/users/*/avatar").permitAll()
-                        
                         .requestMatchers("/uploads/**").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+
+                        // Routes protégées
+                        .requestMatchers("/api/v1/auth/me").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/donations/my").authenticated()
 
                         .anyRequest().authenticated()
                 )
