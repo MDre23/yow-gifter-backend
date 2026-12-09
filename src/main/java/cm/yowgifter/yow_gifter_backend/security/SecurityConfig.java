@@ -44,25 +44,30 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll() 
+                        // 1. Autoriser les requêtes preflight CORS (OPTIONS)
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        
+                        // 2. Autoriser les erreurs
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/error").permitAll()
 
-                        // Routes publiques
+                        // 3. ROUTES PUBLIQUES (Accessibles sans token)
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/categories/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/donations/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/users/*/public").permitAll()
                         
-                        // LA LIGNE CRUCIALE (on autorise tout le sous-dossier avatar)
-                        .requestMatchers(HttpMethod.GET, "/api/v1/users/*/avatar").permitAll()
+                        // 4. L'IMAGE DE L'AVATAR (Matcher très large pour être sûr)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/users/**/avatar").permitAll()
+                        
+                        // 5. Fichiers statiques et Documentation
                         .requestMatchers("/uploads/**").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
 
-                        // Routes protégées
+                        // 6. ROUTES PROTÉGÉES (Nécessitent un JWT)
                         .requestMatchers("/api/v1/auth/me").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/donations/my").authenticated()
-
+                        // Toutes les autres routes (POST, PUT, DELETE, etc.) nécessitent un JWT
                         .anyRequest().authenticated()
                 )
                 .authenticationProvider(authenticationProvider())
